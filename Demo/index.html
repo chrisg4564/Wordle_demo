@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle Clone</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+        .game-container {
+            text-align: center;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 50px);
+            grid-template-rows: repeat(6, 50px);
+            gap: 5px;
+            margin: 20px auto;
+        }
+        .cell {
+            border: 2px solid #ccc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .correct {
+            background-color: #6aaa64;
+            color: white;
+        }
+        .present {
+            background-color: #c9b458;
+            color: white;
+        }
+        .absent {
+            background-color: #787c7e;
+            color: white;
+        }
+        .input-container {
+            margin: 20px 0;
+        }
+        input {
+            padding: 10px;
+            font-size: 18px;
+            width: 200px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 18px;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+        .message {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Wordle Clone</h1>
+        <div class="grid" id="grid"></div>
+        <div class="input-container">
+            <input type="text" id="guess-input" maxlength="5" placeholder="Enter 5-letter word">
+            <button id="submit-btn">Guess</button>
+        </div>
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        const words = [
+            'APPLE', 'GRAPE', 'LEMON', 'PEACH', 'PLUMB', 'CHERRY', 'BERRY', 'MELON', 'ORANGE', 'BANANA',
+            'HOUSE', 'BUILD', 'STREET', 'TOWER', 'BRIDGE', 'PARKS', 'TREES', 'RIVER', 'LAKE', 'OCEAN',
+            'HAPPY', 'SAD', 'ANGRY', 'TIRED', 'EXCITED', 'CALM', 'BRAVE', 'SMART', 'FUNNY', 'KIND',
+            'MUSIC', 'SONGS', 'DANCE', 'PIANO', 'GUITAR', 'DRUMS', 'VOICE', 'SOUND', 'BEATS', 'RHYTHM',
+            'EARTH', 'MOON', 'SUN', 'STARS', 'PLANET', 'SPACE', 'GALAXY', 'COMET', 'METEOR', 'ASTEROID',
+            'WATER', 'FIRE', 'WIND', 'EARTH', 'LIGHT', 'DARK', 'HOT', 'COLD', 'WET', 'DRY'
+        ];
+
+        let targetWord = words[Math.floor(Math.random() * words.length)];
+        let currentRow = 0;
+        let currentGuess = '';
+
+        const grid = document.getElementById('grid');
+        const input = document.getElementById('guess-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const message = document.getElementById('message');
+
+        // Create grid
+        for (let i = 0; i < 30; i++) {
+            const cell = document.createElement('div');
+            cell.classList.add('cell');
+            grid.appendChild(cell);
+        }
+
+        const cells = document.querySelectorAll('.cell');
+
+        function updateGrid() {
+            for (let i = 0; i < 5; i++) {
+                if (currentGuess[i]) {
+                    cells[currentRow * 5 + i].textContent = currentGuess[i];
+                } else {
+                    cells[currentRow * 5 + i].textContent = '';
+                }
+            }
+        }
+
+        function checkGuess() {
+            if (currentGuess.length !== 5) {
+                message.textContent = 'Please enter a 5-letter word.';
+                return;
+            }
+
+            if (!words.includes(currentGuess)) {
+                message.textContent = 'Not a valid word.';
+                return;
+            }
+
+            let targetLetters = targetWord.split('');
+            let guessLetters = currentGuess.split('');
+            let result = Array(5).fill('absent');
+
+            // First pass: correct positions
+            for (let i = 0; i < 5; i++) {
+                if (guessLetters[i] === targetLetters[i]) {
+                    result[i] = 'correct';
+                    targetLetters[i] = null;
+                    guessLetters[i] = null;
+                }
+            }
+
+            // Second pass: present letters
+            for (let i = 0; i < 5; i++) {
+                if (guessLetters[i] && targetLetters.includes(guessLetters[i])) {
+                    result[i] = 'present';
+                    targetLetters[targetLetters.indexOf(guessLetters[i])] = null;
+                }
+            }
+
+            // Apply colors
+            for (let i = 0; i < 5; i++) {
+                cells[currentRow * 5 + i].classList.add(result[i]);
+            }
+
+            // Check win/lose
+            if (result.every(r => r === 'correct')) {
+                message.textContent = 'Congratulations! You won!';
+                submitBtn.disabled = true;
+                input.disabled = true;
+            } else if (currentRow === 5) {
+                message.textContent = `Game over! The word was ${targetWord}.`;
+                submitBtn.disabled = true;
+                input.disabled = true;
+            } else {
+                currentRow++;
+                currentGuess = '';
+                input.value = '';
+                message.textContent = '';
+            }
+        }
+
+        input.addEventListener('input', (e) => {
+            currentGuess = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+            updateGrid();
+        });
+
+        submitBtn.addEventListener('click', checkGuess);
+
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkGuess();
+            }
+        });
+
+        // Initialize
+        updateGrid();
+    </script>
+</body>
+</html>
